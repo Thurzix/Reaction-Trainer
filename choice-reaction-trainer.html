@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reaction Time Lab</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0f172a;
+    color: #f8fafc;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container { max-width: 1050px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  header, .panel, .stat-card, .legend-item {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+  }
+  header { padding: 18px 20px; }
+  h1 { font-size: 1.4rem; margin-bottom: 16px; }
+  h2 { font-size: 1.05rem; margin-bottom: 12px; }
+  h3 { font-size: 0.95rem; margin: 16px 0 8px; }
+  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  label { color: #cbd5e1; font-size: 0.82rem; font-weight: 700; }
+  select, button {
+    background: #334155;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    padding: 9px 11px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  select { width: 100%; }
+  button { cursor: pointer; transition: background 0.15s; }
+  button:hover, select:hover { background: #475569; }
+  button:disabled, select:disabled { opacity: 0.6; cursor: not-allowed; }
+  button.primary { background: #2563eb; border-color: #3b82f6; }
+  button.primary:hover { background: #1d4ed8; }
+  button.danger { background: #991b1b; border-color: #dc2626; }
+  .settings .primary { min-height: 39px; }
+  .description, .fine-print { color: #cbd5e1; line-height: 1.5; font-size: 0.9rem; }
+  .description { margin-top: 12px; }
+  .fine-print { color: #94a3b8; font-size: 0.8rem; margin-top: 8px; }
+  .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+  .legend-item { padding: 10px 12px; color: #e2e8f0; font-size: 0.88rem; }
+  #arena {
+    min-height: 320px;
+    border-radius: 16px;
+    background: #1e293b;
+    border: 2px solid #334155;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 24px;
+    cursor: pointer;
+    transition: background-color 0.05s;
+  }
+  #arena-title { font-size: clamp(1.7rem, 5vw, 2.5rem); font-weight: 800; letter-spacing: -0.02em; }
+  #arena-sub { font-size: 1rem; opacity: 0.9; margin-top: 10px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .stat-card { padding: 13px 15px; }
+  .stat-label { font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; font-weight: 700; }
+  .stat-val { font-size: 1.35rem; font-weight: 800; margin-top: 5px; }
+  .panel { padding: 16px 18px; }
+  .panel-header, .history-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .history-header { margin-bottom: 12px; }
+  .button-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #334155; white-space: nowrap; }
+  th { color: #94a3b8; font-weight: 600; }
+  .empty-msg { color: #64748b; text-align: center; padding: 20px; }
+  .histogram { display: grid; gap: 7px; }
+  .histogram-row { display: grid; grid-template-columns: 90px 1fr 38px; gap: 8px; align-items: center; font-size: 0.8rem; color: #cbd5e1; }
+  .bar-track { height: 12px; background: #0f172a; border-radius: 8px; overflow: hidden; }
+  .bar { height: 100%; background: #38bdf8; border-radius: 8px; min-width: 2px; }
+  @media (max-width: 560px) {
+    body { padding: 12px; }
+    header, .panel { padding: 14px; }
+    #arena { min-height: 260px; }
+  }
+</style>
+</head>
+<body>
+<main class="container">
+  <header>
+    <h1>Reaction Time Lab</h1>
+    <div class="settings">
+      <div class="field">
+        <label for="task-mode">Task</label>
+        <select id="task-mode">
+          <option value="simple">Simple reaction</option>
+          <option value="choice2">2-choice reaction</option>
+          <option value="choice3" selected>3-choice reaction</option>
+          <option value="choice3-nogo">3-choice + no-go</option>
+          <option value="go-no-go">Go / no-go</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="modality">Cue modality</label>
+        <select id="modality">
+          <option value="visual" selected>Visual</option>
+          <option value="audio">Audio</option>
+          <option value="both">Visual + audio</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="trial-count">Scored trials</label>
+        <select id="trial-count">
+          <option value="25">25</option>
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="warmup-count">Warm-up trials</label>
+        <select id="warmup-count">
+          <option value="0">None</option>
+          <option value="5" selected>5</option>
+          <option value="10">10</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="timing-mode">Cue timing</label>
+        <select id="timing-mode">
+          <option value="variable" selected>Variable (0.8-2.8 s)</option>
+          <option value="fixed">Fixed (1.5 s)</option>
+        </select>
+      </div>
+      <div class="field" id="mapping-field">
+        <label for="mapping-mode">Cue/action mapping</label>
+        <select id="mapping-mode">
+          <option value="standard" selected>Standard</option>
+          <option value="reversed">Alternate (reversed / rotated)</option>
+        </select>
+      </div>
+      <div class="field" id="nogo-field">
+        <label for="nogo-frequency">No-go frequency</label>
+        <select id="nogo-frequency">
+          <option value="10">10%</option>
+          <option value="20" selected>20%</option>
+          <option value="30">30%</option>
+          <option value="40">40%</option>
+          <option value="50">50%</option>
+        </select>
+      </div>
+      <div class="field" id="deadline-field">
+        <label for="response-window">Response deadline</label>
+        <select id="response-window">
+          <option value="1000">1 second</option>
+          <option value="1500">1.5 seconds</option>
+          <option value="2000" selected>2 seconds</option>
+          <option value="3000">3 seconds</option>
+        </select>
+      </div>
+      <button class="primary" id="new-run-btn">Start Block</button>
+    </div>
+    <p class="description" id="task-description"></p>
+    <p class="fine-print">For comparisons, keep the same device, browser, input method, and setup. Audio timing depends on your sound hardware; this is a practice tool, not a calibrated or diagnostic test.</p>
+  </header>
+
+  <div class="legend" id="legend"></div>
+
+  <div id="arena" oncontextmenu="return false;">
+    <div id="arena-title">Choose a task and start a block</div>
+    <div id="arena-sub">Use the same setup each time for more useful comparisons.</div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Progress</div><div class="stat-val" id="stat-progress">0 / 50</div></div>
+    <div class="stat-card"><div class="stat-label">Mean correct RT</div><div class="stat-val" id="stat-mean">-- ms</div></div>
+    <div class="stat-card"><div class="stat-label">Median correct RT</div><div class="stat-val" id="stat-median">-- ms</div></div>
+    <div class="stat-card"><div class="stat-label">Spread (SD / IQR)</div><div class="stat-val" id="stat-spread">-- / -- ms</div></div>
+    <div class="stat-card"><div class="stat-label">10th–90th percentile</div><div class="stat-val" id="stat-percentiles">-- / -- ms</div></div>
+    <div class="stat-card"><div class="stat-label">First / second half mean</div><div class="stat-val" id="stat-trend">-- / -- ms</div></div>
+    <div class="stat-card"><div class="stat-label">Attempt accuracy</div><div class="stat-val" id="stat-accuracy">--</div></div>
+    <div class="stat-card"><div class="stat-label">False alarms / no-go</div><div class="stat-val" id="stat-false-alarms">--</div></div>
+    <div class="stat-card"><div class="stat-label">Mistakes (wrong / early / false alarm / missed)</div><div class="stat-val" id="stat-errors">0</div></div>
+  </div>
+
+  <section class="panel">
+    <h2>Correct response times by action</h2>
+    <div id="target-stats"></div>
+    <h3>Attempt accuracy by cue</h3>
+    <div id="cue-accuracy"></div>
+    <h3>Response-time distribution</h3>
+    <div id="rt-histogram" class="histogram"></div>
+  </section>
+
+  <section class="panel">
+    <div class="history-header">
+      <h2>Saved Blocks</h2>
+      <div class="button-row">
+        <button id="export-history-btn">Download All Data</button>
+        <button class="danger" id="clear-history-btn">Clear Saved Data</button>
+      </div>
+    </div>
+    <div id="history-content"></div>
+  </section>
+</main>
+
+<script>
+  const arena = document.getElementById('arena');
+  const arenaTitle = document.getElementById('arena-title');
+  const arenaSub = document.getElementById('arena-sub');
+  const taskModeSelect = document.getElementById('task-mode');
+  const modalitySelect = document.getElementById('modality');
+  const trialSelect = document.getElementById('trial-count');
+  const warmupSelect = document.getElementById('warmup-count');
+  const timingSelect = document.getElementById('timing-mode');
+  const mappingSelect = document.getElementById('mapping-mode');
+  const nogoSelect = document.getElementById('nogo-frequency');
+  const responseWindowSelect = document.getElementById('response-window');
+  const newRunBtn = document.getElementById('new-run-btn');
+  const clearHistoryBtn = document.getElementById('clear-history-btn');
+  const exportHistoryBtn = document.getElementById('export-history-btn');
+
+  const STORAGE_KEY = 'choice_reaction_runs_v2';
+  const NO_GO_HOLD_MS = 1000;
+  const COLORS = {
+    green: '#22c55e',
+    blue: '#3b82f6',
+    purple: '#a855f7',
+    red: '#ef4444'
+  };
+  const MODE_NAMES = {
+    simple: 'Simple reaction',
+    choice2: '2-choice',
+    choice3: '3-choice',
+    'choice3-nogo': '3-choice + no-go',
+    'go-no-go': 'Go / no-go'
+  };
+  const ACTION_NAMES = { left: 'Left click', right: 'Right click', q: 'Q key' };
+
+  let state = 'idle';
+  let timerId = null;
+  let stimulusStart = 0;
+  let currentTarget = null;
+  let currentAction = null;
+  let totalTrials = 50;
+  let warmupTrials = 5;
+  let completedTrials = 0;
+  let completedWarmups = 0;
+  let currentPlanIndex = 0;
+  let currentAttempt = 0;
+  let trialSchedule = [];
+  let runConfiguration = null;
+  let runStartedAt = null;
+  let runStartPerformance = 0;
+  let randomSeed = 0;
+  let random = Math.random;
+  let errors = 0;
+  let runEvents = [];
+  let trialResults = [];
+  let audioContext = null;
+
+  function average(values) {
+    if (!values.length) return null;
+    return values.reduce((sum, value) => sum + value, 0) / values.length;
+  }
+
+  function percentile(values, proportion) {
+    if (!values.length) return null;
+    const sorted = [...values].sort((a, b) => a - b);
+    const position = (sorted.length - 1) * proportion;
+    const lower = Math.floor(position);
+    const upper = Math.ceil(position);
+    return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
+  }
+
+  function summarize(values) {
+    if (!values.length) return { mean: null, median: null, sd: null, iqr: null, p10: null, p90: null };
+    const mean = average(values);
+    const variance = average(values.map(value => (value - mean) ** 2));
+    return {
+      mean: Math.round(mean),
+      median: Math.round(percentile(values, 0.5)),
+      sd: Math.round(Math.sqrt(variance)),
+      iqr: Math.round(percentile(values, 0.75) - percentile(values, 0.25)),
+      p10: Math.round(percentile(values, 0.1)),
+      p90: Math.round(percentile(values, 0.9))
+    };
+  }
+
+  function formatMs(value) {
+    return value === null || value === undefined ? '-- ms' : `${value} ms`;
+  }
+
+  function makeRandom(seed) {
+    let value = seed >>> 0;
+    return function () {
+      value += 0x6D2B79F5;
+      let next = value;
+      next = Math.imul(next ^ (next >>> 15), next | 1);
+      next ^= next + Math.imul(next ^ (next >>> 7), next | 61);
+      return ((next ^ (next >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function getSeed() {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const values = new Uint32Array(1);
+      window.crypto.getRandomValues(values);
+      return values[0] || 1;
+    }
+    return Math.max(1, Math.floor(Math.random() * 4294967295));
+  }
+
+  function randomInt(min, max) {
+    return Math.floor(random() * (max - min + 1)) + min;
+  }
+
+  function shuffle(values) {
+    const result = [...values];
+    for (let index = result.length - 1; index > 0; index--) {
+      const swapIndex = Math.floor(random() * (index + 1));
+      [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
+    }
+    return result;
+  }
+
+  function hasNoGo(mode) {
+    return mode === 'go-no-go' || mode === 'choice3-nogo';
+  }
+
+  function getTargets(mode) {
+    if (mode === 'simple') return ['target'];
+    if (mode === 'choice2') return ['green', 'blue'];
+    if (mode === 'choice3') return ['green', 'blue', 'purple'];
+    if (mode === 'choice3-nogo') return ['green', 'blue', 'purple', 'nogo'];
+    return ['go', 'nogo'];
+  }
+
+  function getActionFor(target, configuration) {
+    if (configuration.mode === 'simple') return 'left';
+    if (target === 'nogo') return null;
+    if (configuration.mode === 'go-no-go') return 'left';
+    if (configuration.mode === 'choice2') {
+      if (configuration.mapping === 'reversed') return target === 'green' ? 'right' : 'left';
+      return target === 'green' ? 'left' : 'right';
+    }
+    const standard = { green: 'left', blue: 'right', purple: 'q' };
+    const reversed = { green: 'right', blue: 'q', purple: 'left' };
+    return configuration.mapping === 'reversed' ? reversed[target] : standard[target];
+  }
+
+  function makeTargets(count, configuration) {
+    if (!count) return [];
+    if (hasNoGo(configuration.mode)) {
+      const noGoCount = Math.round(count * configuration.nogoPercent / 100);
+      const activeTargets = configuration.mode === 'go-no-go'
+        ? ['go']
+        : ['green', 'blue', 'purple'];
+      const activeCount = count - noGoCount;
+      return shuffle([
+        ...Array.from({ length: activeCount }, (_, index) => activeTargets[index % activeTargets.length]),
+        ...Array(noGoCount).fill('nogo')
+      ]);
+    }
+    const targets = getTargets(configuration.mode);
+    return shuffle(Array.from({ length: count }, (_, index) => targets[index % targets.length]));
+  }
+
+  function buildSchedule(configuration) {
+    const schedule = [];
+    const phases = [
+      { name: 'warmup', count: configuration.warmupTrials },
+      { name: 'scored', count: configuration.trials }
+    ];
+    for (const phase of phases) {
+      const targets = makeTargets(phase.count, configuration);
+      targets.forEach((target, index) => {
+        schedule.push({
+          phase: phase.name,
+          phaseTrial: index + 1,
+          target,
+          action: getActionFor(target, configuration),
+          delayMs: configuration.timing === 'fixed' ? 1500 : randomInt(800, 2800)
+        });
+      });
+    }
+    return schedule;
+  }
+
+  function activePlan() {
+    return trialSchedule[currentPlanIndex] || null;
+  }
+
+  function recordEvent(type, details = {}) {
+    const plan = activePlan();
+    runEvents.push({
+      at: new Date().toISOString(),
+      elapsedMs: Math.max(0, Math.round(performance.now() - runStartPerformance)),
+      phase: plan ? plan.phase : null,
+      trial: plan ? plan.phaseTrial : null,
+      attempt: plan ? currentAttempt + 1 : null,
+      type,
+      ...details
+    });
+  }
+
+  function readConfiguration() {
+    return {
+      mode: taskModeSelect.value,
+      modality: modalitySelect.value,
+      trials: Number(trialSelect.value),
+      warmupTrials: Number(warmupSelect.value),
+      timing: timingSelect.value,
+      mapping: mappingSelect.value,
+      nogoPercent: Number(nogoSelect.value),
+      responseWindowMs: Number(responseWindowSelect.value)
+    };
+  }
+
+  function updateSettingsVisibility() {
+    const mode = taskModeSelect.value;
+    document.getElementById('mapping-field').hidden = mode === 'simple' || mode === 'go-no-go';
+    document.getElementById('nogo-field').hidden = !hasNoGo(mode);
+    document.getElementById('deadline-field').hidden = false;
+    updateTaskDescription();
+  }
+
+  function renderLegend() {
+    const mode = taskModeSelect.value;
+    const mapping = mappingSelect.value;
+    const modality = modalitySelect.value;
+    const items = [];
+    const cueName = target => {
+      const colorName = target === 'target' ? 'Green target' : target.toUpperCase();
+      const toneName = `${toneFrequency(target)} Hz tone`;
+      if (modality === 'audio') return toneName;
+      if (modality === 'both') return `${colorName} + ${toneName}`;
+      return colorName;
+    };
+    if (mode === 'simple') {
+      items.push(`${cueName('target')} = left click as quickly as possible.`);
+    } else if (mode === 'choice2') {
+      items.push(`${cueName('green')} = ${ACTION_NAMES[getActionFor('green', { mode, mapping })]}.`);
+      items.push(`${cueName('blue')} = ${ACTION_NAMES[getActionFor('blue', { mode, mapping })]}.`);
+    } else if (mode === 'choice3' || mode === 'choice3-nogo') {
+      for (const target of ['green', 'blue', 'purple']) {
+        items.push(`${cueName(target)} = ${ACTION_NAMES[getActionFor(target, { mode, mapping })]}.`);
+      }
+      if (mode === 'choice3-nogo') {
+        items.push(`${cueName('nogo')} / NO-GO = do nothing for 1 second.`);
+        items.push(`No-go cues are ${nogoSelect.value}% of planned trials (rounded to the nearest whole trial).`);
+      }
+    } else if (mode === 'go-no-go') {
+      items.push(`${cueName('go')} / GO = left click.`);
+      items.push(`${cueName('nogo')} / NO-GO = do nothing for 1 second.`);
+      items.push(`No-go cues are ${nogoSelect.value}% of planned trials (rounded to the nearest whole trial).`);
+    }
+    document.getElementById('legend').innerHTML = items.map(text => `<div class="legend-item">${text}</div>`).join('');
+  }
+
+  function updateTaskDescription() {
+    const mode = taskModeSelect.value;
+    const descriptions = {
+      simple: 'Measures response time to one repeated cue. Any correct left click completes a trial.',
+      choice2: 'Identify each of two cues and choose the mapped left or right mouse response.',
+      choice3: 'Identify each of three cues and choose left click, right click, or Q.',
+      'choice3-nogo': 'Identify one of three cues and choose left click, right click, or Q; withhold on red NO-GO cues.',
+      'go-no-go': 'Respond to green GO cues; withhold on red NO-GO cues. A successful hold lasts one second.'
+    };
+    document.getElementById('task-description').textContent =
+      `${descriptions[mode]} ${Number(warmupSelect.value)} warm-up trials are excluded from scored statistics.`;
+    renderLegend();
+  }
+
+  function setRunControlsDisabled(disabled) {
+    document.querySelectorAll('.settings select').forEach(select => { select.disabled = disabled; });
+  }
+
+  function renderProgress() {
+    const plan = activePlan();
+    if (plan && plan.phase === 'warmup') {
+      document.getElementById('stat-progress').textContent =
+        `Warm-up ${completedWarmups} / ${warmupTrials} · Scored ${completedTrials} / ${totalTrials}`;
+    } else {
+      document.getElementById('stat-progress').textContent =
+        `${completedTrials} / ${totalTrials} scored · Warm-up ${completedWarmups} / ${warmupTrials}`;
+    }
+  }
+
+  function getScoredResults() {
+    return trialResults.filter(result => result.phase === 'scored' && result.outcome === 'correct_response');
+  }
+
+  function getScoredMistakes() {
+    return runEvents.filter(event => event.type === 'mistake' && event.phase === 'scored');
+  }
+
+  function getAccuracyByCue() {
+    const scoredTargets = [...new Set(trialSchedule
+      .filter(trial => trial.phase === 'scored')
+      .map(trial => trial.target))];
+    const mistakes = getScoredMistakes();
+    return scoredTargets.map(target => {
+      const successful = trialResults.filter(result =>
+        result.phase === 'scored' && result.target === target &&
+        (result.outcome === 'correct_response' || result.outcome === 'correct_rejection')
+      ).length;
+      const errorsForCue = mistakes.filter(event => event.target === target).length;
+      const attempts = successful + errorsForCue;
+      return {
+        target,
+        successful,
+        attempts,
+        accuracy: attempts ? successful / attempts : null,
+        mistakes: errorsForCue
+      };
+    });
+  }
+
+  function renderCueAccuracy() {
+    const container = document.getElementById('cue-accuracy');
+    const rows = getAccuracyByCue();
+    if (!rows.length) {
+      container.innerHTML = '<div class="empty-msg">Cue accuracy will appear after a block starts.</div>';
+      return;
+    }
+    const names = {
+      target: 'Single target',
+      green: 'Green cue',
+      blue: 'Blue cue',
+      purple: 'Purple cue',
+      go: 'GO',
+      nogo: 'NO-GO'
+    };
+    container.innerHTML = `<div class="table-scroll"><table><thead><tr><th>Cue</th><th>Completed correctly</th><th>Attempts</th><th>Attempt accuracy</th><th>Mistakes</th></tr></thead><tbody>${rows.map(row =>
+      `<tr><td>${names[row.target]}</td><td>${row.successful}</td><td>${row.attempts}</td><td>${row.accuracy === null ? '--' : `${(row.accuracy * 100).toFixed(1)}%`}</td><td>${row.mistakes}</td></tr>`
+    ).join('')}</tbody></table></div>`;
+  }
+
+  function renderTargetStats(results) {
+    const container = document.getElementById('target-stats');
+    const groups = {};
+    for (const result of results) {
+      const action = result.action || 'no response';
+      if (!groups[action]) groups[action] = [];
+      groups[action].push(result.reactionTimeMs);
+    }
+    const actions = Object.keys(groups);
+    if (!actions.length) {
+      container.innerHTML = '<div class="empty-msg">Complete a scored response to see action-level statistics.</div>';
+      return;
+    }
+    const rows = actions.map(action => {
+      const stats = summarize(groups[action]);
+      return `<tr><td>${ACTION_NAMES[action] || action}</td><td>${groups[action].length}</td><td>${formatMs(stats.mean)}</td><td>${formatMs(stats.median)}</td><td>${formatMs(stats.sd)}</td></tr>`;
+    }).join('');
+    container.innerHTML = `<div class="table-scroll"><table><thead><tr><th>Action</th><th>Correct responses</th><th>Mean</th><th>Median</th><th>SD</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  function renderHistogram(values) {
+    const container = document.getElementById('rt-histogram');
+    if (!values.length) {
+      container.innerHTML = '<div class="empty-msg">No scored response times yet.</div>';
+      return;
+    }
+    const minimum = Math.max(0, Math.floor(Math.min(...values) / 50) * 50);
+    const maximum = Math.ceil(Math.max(...values) / 50) * 50;
+    const step = Math.max(50, Math.ceil(Math.max(50, maximum - minimum) / 8 / 50) * 50);
+    const bins = [];
+    for (let start = minimum; start <= maximum; start += step) {
+      bins.push({ start, end: start + step, count: 0 });
+    }
+    for (const value of values) {
+      const index = Math.min(bins.length - 1, Math.floor((value - minimum) / step));
+      bins[index].count++;
+    }
+    const highest = Math.max(...bins.map(bin => bin.count), 1);
+    container.innerHTML = bins.map(bin =>
+      `<div class="histogram-row"><span>${bin.start}-${bin.end} ms</span><div class="bar-track"><div class="bar" style="width:${Math.round(bin.count / highest * 100)}%"></div></div><span>${bin.count}</span></div>`
+    ).join('');
+  }
+
+  function updateLiveStats() {
+    renderProgress();
+    const results = getScoredResults();
+    const responseTimes = results.map(result => result.reactionTimeMs);
+    const summary = summarize(responseTimes);
+    const mistakes = getScoredMistakes();
+    const successfulTrials = trialResults.filter(result =>
+      result.phase === 'scored' && (result.outcome === 'correct_response' || result.outcome === 'correct_rejection')
+    ).length;
+    const attempts = successfulTrials + mistakes.length;
+    const accuracy = attempts ? `${(successfulTrials / attempts * 100).toFixed(1)}%` : '--';
+    const falseAlarms = mistakes.filter(event => event.kind === 'false_alarm').length;
+    const noGoPresentations = runEvents.filter(event =>
+      event.type === 'stimulus_started' && event.phase === 'scored' && event.target === 'nogo'
+    ).length;
+    const falseAlarmRate = noGoPresentations
+      ? `${falseAlarms} / ${noGoPresentations} (${(falseAlarms / noGoPresentations * 100).toFixed(1)}%)`
+      : '--';
+    const midpoint = totalTrials / 2;
+    const firstHalf = responseTimes.filter((_, index) => results[index].trial <= midpoint);
+    const secondHalf = responseTimes.filter((_, index) => results[index].trial > midpoint);
+    const firstHalfMean = summarize(firstHalf).mean;
+    const secondHalfMean = summarize(secondHalf).mean;
+    const counts = ['wrong_input', 'early_input', 'false_alarm', 'omission']
+      .map(kind => mistakes.filter(event => event.kind === kind).length);
+
+    document.getElementById('stat-mean').textContent = formatMs(summary.mean);
+    document.getElementById('stat-median').textContent = formatMs(summary.median);
+    document.getElementById('stat-spread').textContent =
+      `${summary.sd === null ? '--' : summary.sd} / ${summary.iqr === null ? '--' : summary.iqr} ms`;
+    document.getElementById('stat-percentiles').textContent =
+      `${summary.p10 === null ? '--' : summary.p10} / ${summary.p90 === null ? '--' : summary.p90} ms`;
+    document.getElementById('stat-trend').textContent =
+      `${firstHalfMean === null ? '--' : firstHalfMean} / ${secondHalfMean === null ? '--' : secondHalfMean} ms`;
+    document.getElementById('stat-accuracy').textContent = accuracy;
+    document.getElementById('stat-false-alarms').textContent = falseAlarmRate;
+    document.getElementById('stat-errors').textContent = `${mistakes.length} (${counts.join(' / ')})`;
+    renderTargetStats(results);
+    renderCueAccuracy();
+    renderHistogram(responseTimes);
+  }
+
+  function getAudioContextConstructor() {
+    return window.AudioContext || window.webkitAudioContext;
+  }
+
+  async function prepareAudio() {
+    const AudioContextConstructor = getAudioContextConstructor();
+    if (!AudioContextConstructor) throw new Error('This browser does not support Web Audio.');
+    if (!audioContext) audioContext = new AudioContextConstructor();
+    await audioContext.resume();
+    if (audioContext.state !== 'running') throw new Error('The browser could not start audio playback.');
+  }
+
+  function toneFrequency(target) {
+    const frequencies = { target: 660, green: 440, blue: 600, purple: 760, go: 660, nogo: 330 };
+    return frequencies[target];
+  }
+
+  function playCue(target) {
+    const startAt = audioContext.currentTime + 0.05;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.frequency.value = toneFrequency(target);
+    gain.gain.setValueAtTime(0.0001, startAt);
+    gain.gain.exponentialRampToValueAtTime(0.12, startAt + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.18);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(startAt);
+    oscillator.stop(startAt + 0.2);
+    return (startAt - audioContext.currentTime) * 1000;
+  }
+
+  async function startNewRun() {
+    if (newRunBtn.disabled) return;
+    const configuration = readConfiguration();
+    newRunBtn.disabled = true;
+    if (configuration.modality !== 'visual') {
+      try {
+        await prepareAudio();
+      } catch (error) {
+        newRunBtn.disabled = false;
+        alert(`Could not start audio mode: ${error.message}`);
+        return;
+      }
+    }
+
+    clearTimeout(timerId);
+    state = 'waiting';
+    newRunBtn.disabled = false;
+    setRunControlsDisabled(true);
+    runConfiguration = configuration;
+    totalTrials = configuration.trials;
+    warmupTrials = configuration.warmupTrials;
+    completedTrials = 0;
+    completedWarmups = 0;
+    currentPlanIndex = 0;
+    currentAttempt = 0;
+    currentTarget = null;
+    currentAction = null;
+    errors = 0;
+    randomSeed = getSeed();
+    random = makeRandom(randomSeed);
+    trialSchedule = buildSchedule(configuration);
+    runStartedAt = new Date().toISOString();
+    runStartPerformance = performance.now();
+    runEvents = [];
+    trialResults = [];
+    recordEvent('run_started', {
+      phase: null,
+      trial: null,
+      seed: randomSeed,
+      configuration: { ...configuration },
+      schedule: trialSchedule.map(trial => ({ ...trial }))
+    });
+    updateLiveStats();
+    nextTrial();
+  }
+
+  function nextTrial() {
+    const plan = activePlan();
+    if (!plan) {
+      finishRun();
+      return;
+    }
+    state = 'waiting';
+    currentTarget = null;
+    currentAction = plan.action;
+    arena.style.backgroundColor = '#1e293b';
+    arenaTitle.textContent = 'Wait for the cue...';
+    arenaSub.textContent = plan.phase === 'warmup'
+      ? `Warm-up ${plan.phaseTrial} of ${warmupTrials} · not included in scored results`
+      : `Scored trial ${plan.phaseTrial} of ${totalTrials}`;
+
+    const delay = currentAttempt === 0 || runConfiguration.timing === 'fixed'
+      ? plan.delayMs
+      : randomInt(800, 2800);
+    recordEvent('trial_started', {
+      phase: plan.phase,
+      trial: plan.phaseTrial,
+      target: plan.target,
+      expectedAction: plan.action,
+      delayMs: delay
+    });
+    timerId = setTimeout(() => presentStimulus(plan), delay);
+  }
+
+  function getCuePresentation(target, action) {
+    if (target === 'target') {
+      return { color: COLORS.green, title: 'TARGET', sub: 'Left click as quickly as possible.' };
+    }
+    if (target === 'go') {
+      return { color: COLORS.green, title: 'GO', sub: 'Respond to this cue.' };
+    }
+    if (target === 'nogo') {
+      return { color: COLORS.red, title: 'NO-GO', sub: 'Do nothing until the cue clears.' };
+    }
+    const titles = { green: 'GREEN CUE', blue: 'BLUE CUE', purple: 'PURPLE CUE' };
+    return { color: COLORS[target], title: titles[target], sub: 'Choose the mapped response.' };
+  }
+
+  function presentStimulus(plan) {
+    currentTarget = plan.target;
+    currentAction = plan.action;
+    const cue = getCuePresentation(plan.target, plan.action);
+    const hasVisual = runConfiguration.modality !== 'audio';
+    const hasAudio = runConfiguration.modality !== 'visual';
+    arena.style.backgroundColor = hasVisual ? cue.color : '#1e293b';
+    arenaTitle.textContent = hasVisual ? cue.title : 'LISTEN FOR THE CUE';
+    arenaSub.textContent = hasVisual
+      ? cue.sub
+      : hasNoGo(runConfiguration.mode)
+        ? 'Respond to active cues; withhold on NO-GO.'
+        : 'Follow the cue/action mapping.';
+    const audioLeadMs = hasAudio ? playCue(plan.target) : 0;
+    stimulusStart = performance.now() + audioLeadMs;
+    recordEvent('stimulus_started', {
+      phase: plan.phase,
+      trial: plan.phaseTrial,
+      target: plan.target,
+      expectedAction: plan.action,
+      modality: runConfiguration.modality
+    });
+
+    if (plan.target === 'nogo') {
+      state = 'noGo';
+      recordEvent('no_go_hold_started', { durationMs: NO_GO_HOLD_MS });
+      timerId = setTimeout(() => completeTrial('correct_rejection'), NO_GO_HOLD_MS);
+    } else {
+      state = 'active';
+      timerId = setTimeout(handleResponseTimeout, runConfiguration.responseWindowMs);
+    }
+  }
+
+  function showFeedback(background, title, subtitle, duration = 550) {
+    state = 'feedback';
+    arena.style.backgroundColor = background;
+    arenaTitle.textContent = title;
+    arenaSub.textContent = subtitle;
+    timerId = setTimeout(nextTrial, duration);
+  }
+
+  function mistake(kind, inputType, reactionTimeMs) {
+    errors++;
+    const plan = activePlan();
+    recordEvent('mistake', {
+      kind,
+      input: inputType || null,
+      target: currentTarget || (plan && plan.target),
+      expectedAction: currentAction,
+      reactionTimeMs: reactionTimeMs === undefined ? null : reactionTimeMs
+    });
+    currentAttempt++;
+    updateLiveStats();
+    const messages = {
+      early_input: ['Too early!', 'Wait for the cue before acting.'],
+      false_alarm: ['False alarm!', 'Withhold your response on a no-go cue.'],
+      wrong_input: ['Wrong response!', `Use ${ACTION_NAMES[currentAction] || currentAction}.`],
+      omission: ['Too slow!', 'The response deadline expired. This trial will retry.']
+    };
+    const message = messages[kind];
+    showFeedback('#991b1b', message[0], message[1], 750);
+  }
+
+  function handleResponseTimeout() {
+    if (state !== 'active') return;
+    mistake('omission', null, runConfiguration.responseWindowMs);
+  }
+
+  function completeTrial(outcome, reactionTimeMs = null) {
+    const plan = activePlan();
+    if (!plan) return;
+    clearTimeout(timerId);
+    trialResults.push({
+      phase: plan.phase,
+      trial: plan.phaseTrial,
+      target: plan.target,
+      action: plan.action,
+      outcome,
+      reactionTimeMs
+    });
+    recordEvent('trial_completed', { outcome, reactionTimeMs });
+    if (plan.phase === 'warmup') completedWarmups++;
+    else completedTrials++;
+    currentPlanIndex++;
+    currentAttempt = 0;
+    updateLiveStats();
+    const feedback = outcome === 'correct_rejection'
+      ? ['#0f766e', 'Good hold!', 'You correctly withheld your response.']
+      : [`#15803d`, `${reactionTimeMs} ms`, `Correct (${ACTION_NAMES[plan.action] || plan.action})`];
+    showFeedback(feedback[0], feedback[1], feedback[2]);
+  }
+
+  function handleInput(inputType) {
+    if (state === 'idle' || state === 'finished') {
+      if (inputType === 'left') startNewRun();
+      return;
+    }
+    if (state === 'feedback') return;
+    if (state === 'waiting') {
+      clearTimeout(timerId);
+      mistake('early_input', inputType, null);
+      return;
+    }
+    if (state === 'noGo') {
+      clearTimeout(timerId);
+      mistake('false_alarm', inputType, Math.max(0, Math.round(performance.now() - stimulusStart)));
+      return;
+    }
+    if (state !== 'active') return;
+
+    clearTimeout(timerId);
+    const reactionTimeMs = Math.max(0, Math.round(performance.now() - stimulusStart));
+    if (inputType === currentAction) {
+      recordEvent('response', {
+        input: inputType,
+        target: currentTarget,
+        expectedAction: currentAction,
+        correct: true,
+        reactionTimeMs
+      });
+      completeTrial('correct_response', reactionTimeMs);
+    } else {
+      mistake('wrong_input', inputType, reactionTimeMs);
+    }
+  }
+
+  function finishRun() {
+    state = 'finished';
+    setRunControlsDisabled(false);
+    arena.style.backgroundColor = '#1e293b';
+    const scored = getScoredResults();
+    const summary = summarize(scored.map(result => result.reactionTimeMs));
+    arenaTitle.textContent = summary.mean === null ? 'Block complete' : `Block complete: ${summary.mean} ms mean`;
+    arenaSub.textContent = 'Start another block or download all saved data.';
+    const mistakes = getScoredMistakes();
+    const successfulTrials = trialResults.filter(result =>
+      result.phase === 'scored' && (result.outcome === 'correct_response' || result.outcome === 'correct_rejection')
+    ).length;
+    const noGoPresentations = runEvents.filter(event =>
+      event.type === 'stimulus_started' && event.phase === 'scored' && event.target === 'nogo'
+    ).length;
+    const falseAlarms = mistakes.filter(event => event.kind === 'false_alarm').length;
+    const reactionTimes = {
+      left: scored.filter(result => result.action === 'left').map(result => result.reactionTimeMs),
+      right: scored.filter(result => result.action === 'right').map(result => result.reactionTimeMs),
+      q: scored.filter(result => result.action === 'q').map(result => result.reactionTimeMs)
+    };
+    const runData = {
+      date: new Date().toLocaleString([], { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+      startedAt: runStartedAt,
+      completedAt: new Date().toISOString(),
+      mode: runConfiguration.mode,
+      modality: runConfiguration.modality,
+      configuration: { ...runConfiguration },
+      seed: randomSeed,
+      schedule: trialSchedule.map(trial => ({ ...trial })),
+      trials: totalTrials,
+      warmupTrials: warmupTrials,
+      completedTrials: completedTrials,
+      completedWarmups: completedWarmups,
+      overall: summary.mean,
+      mean: summary.mean,
+      median: summary.median,
+      sd: summary.sd,
+      iqr: summary.iqr,
+      p10: summary.p10,
+      p90: summary.p90,
+      accuracy: successfulTrials + mistakes.length
+        ? successfulTrials / (successfulTrials + mistakes.length)
+        : null,
+      accuracyByCue: getAccuracyByCue(),
+      falseAlarms: falseAlarms,
+      noGoPresentations: noGoPresentations,
+      falseAlarmRate: noGoPresentations ? falseAlarms / noGoPresentations : null,
+      errors: mistakes.length,
+      errorCounts: {
+        wrongInput: mistakes.filter(event => event.kind === 'wrong_input').length,
+        earlyInput: mistakes.filter(event => event.kind === 'early_input').length,
+        falseAlarm: falseAlarms,
+        omissions: mistakes.filter(event => event.kind === 'omission').length
+      },
+      reactionTimes: reactionTimes,
+      trialResults: trialResults,
+      events: runEvents
+    };
+
+    try {
+      const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      existing.unshift(runData);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+      renderHistory();
+    } catch (error) {
+      alert(`Could not save this block: ${error.message}`);
+    }
+  }
+
+  function renderHistory() {
+    const container = document.getElementById('history-content');
+    const runs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (!runs.length) {
+      container.innerHTML = '<div class="empty-msg">No saved blocks yet. Complete a block to record its results.</div>';
+      return;
+    }
+    const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[character]);
+    const rows = runs.map(run => {
+      const mode = escapeHtml(run.mode ? MODE_NAMES[run.mode] || run.mode : 'Legacy run');
+      const mean = run.mean === undefined ? run.overall : run.mean;
+      const accuracy = run.accuracy === null || run.accuracy === undefined
+        ? '--'
+        : `${(run.accuracy * 100).toFixed(1)}%`;
+      const falseAlarmRate = run.falseAlarmRate === null || run.falseAlarmRate === undefined
+        ? '--'
+        : `${(run.falseAlarmRate * 100).toFixed(1)}%`;
+      return `<tr><td>${escapeHtml(run.date || run.startedAt || '—')}</td><td>${mode}</td><td>${escapeHtml(run.modality || 'visual')}</td><td>${run.trials}</td><td>${formatMs(mean)}</td><td>${formatMs(run.median)}</td><td>${accuracy}</td><td>${falseAlarmRate}</td><td>${run.errors || 0}</td></tr>`;
+    }).join('');
+    container.innerHTML = `<div class="table-scroll"><table><thead><tr><th>Date</th><th>Task</th><th>Modality</th><th>Scored trials</th><th>Mean</th><th>Median</th><th>Attempt accuracy</th><th>False-alarm rate</th><th>Mistakes</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  arena.addEventListener('mousedown', event => {
+    event.preventDefault();
+    if (event.button === 0) handleInput('left');
+    else if (event.button === 2) handleInput('right');
+  });
+
+  window.addEventListener('keydown', event => {
+    if (event.repeat) return;
+    if (event.key.toLowerCase() === 'q') {
+      event.preventDefault();
+      handleInput('q');
+    }
+  });
+
+  taskModeSelect.addEventListener('change', updateSettingsVisibility);
+  mappingSelect.addEventListener('change', updateTaskDescription);
+  modalitySelect.addEventListener('change', updateTaskDescription);
+  nogoSelect.addEventListener('change', updateTaskDescription);
+  warmupSelect.addEventListener('change', updateTaskDescription);
+  newRunBtn.addEventListener('click', startNewRun);
+  clearHistoryBtn.addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    renderHistory();
+  });
+  exportHistoryBtn.addEventListener('click', () => {
+    const runs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const blob = new Blob([JSON.stringify(runs, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `reaction-time-blocks-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  updateSettingsVisibility();
+  updateLiveStats();
+  renderHistory();
+</script>
+</body>
+</html>
